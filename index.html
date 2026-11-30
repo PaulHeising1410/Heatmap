@@ -15,7 +15,7 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:14px;font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;overscroll-behavior:none}
 body{display:flex;flex-direction:column;height:100dvh;padding:var(--st) var(--sr) 0 var(--sl)}
 button,input,select{font:inherit;color:inherit}
-header{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+header{display:flex;align-items:center;gap:6px;padding:8px 12px 6px}
 h1{font-size:17px;font-weight:700;margin:0 auto 0 0;letter-spacing:-.01em;line-height:1.15}
 h1 small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
 .ib{width:42px;height:42px;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex:none}
@@ -26,6 +26,42 @@ h1 small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2px;flex:none}
 .seg button{border:0;background:none;padding:6px 10px;border-radius:8px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .seg button.on{background:var(--panel2);color:var(--text);font-weight:600;box-shadow:0 0 0 1px #2f3845}
+/* Indexleiste */
+.idx{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 12px 8px}
+.idx::-webkit-scrollbar{display:none}
+.idx:empty{display:none}
+.ix{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:5px 10px 6px;min-width:92px;position:relative;overflow:hidden}
+.ix::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--c)}
+.ix .n{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.ix .n i{font-style:normal;color:#b392f0;margin-left:3px}
+.ix .r{display:flex;gap:7px;align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ix .v{font-size:13px;font-weight:700}
+.ix .p{font-size:11.5px;font-weight:600}
+/* Listen (Gewinner/Verlierer, Termine) */
+.mv{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.mv:active{background:var(--panel2)}
+.mv .sw{width:10px;height:28px;border-radius:3px;flex:none}
+.mv b{min-width:58px;font-size:14px}
+.mv .nm{flex:1;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv .pc{font-weight:700;font-variant-numeric:tabular-nums}
+.mv .when{font-size:12px;color:#b392f0;font-weight:600;white-space:nowrap}
+/* Quartalszahlen-Markierung */
+.tile .er{position:absolute;left:3px;bottom:3px;font-size:9px;font-weight:700;line-height:1;padding:2px 4px;border-radius:4px;background:rgba(20,16,36,.55);color:#d6c4ff;text-shadow:none;letter-spacing:.02em}
+.tile .erd{position:absolute;left:4px;bottom:4px;width:5px;height:5px;border-radius:50%;background:#b392f0}
+/* Nachrichten */
+.news a{display:block;padding:9px 0;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none}
+.news a:last-child{border-bottom:0}
+.news .h{font-size:14px;line-height:1.35;font-weight:500}
+.news .m{font-size:11.5px;color:var(--muted);margin-top:3px}
+.erbox{background:rgba(179,146,240,.1);border:1px solid rgba(179,146,240,.35);border-radius:10px;padding:9px 11px;margin:12px 0 4px;font-size:13px;line-height:1.45}
+.erbox b{color:#d6c4ff}
+/* Stern-Schalter */
+.star{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.star b{font-size:16px;line-height:1}
+.star.on{background:rgba(255,209,102,.14);border-color:rgba(255,209,102,.5);color:#ffd166}
+.star:active{transform:scale(.95)}
+.card .st{background:none;border:0;font-size:19px;line-height:1;padding:2px 4px;cursor:pointer;color:#4a5361}
+.card .st.on{color:#ffd166}
 /* Haupt-Tabs */
 .tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:3px;margin:2px 12px 8px;padding:3px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
 .tabs button{border:0;background:none;border-radius:10px;padding:8px 4px;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;display:flex;gap:5px;justify-content:center;align-items:baseline}
@@ -132,9 +168,11 @@ textarea{width:100%;height:100px;background:var(--bg);border:1px solid var(--lin
 <body>
 <header>
   <h1>Aktien-Heatmap<small id="sub"></small></h1>
+  <button class="ib" id="movers" aria-label="Gewinner und Verlierer">⇅</button>
   <button class="ib" id="refresh" aria-label="Live-Kurse laden"><span>↻</span></button>
   <button class="ib" id="edit" aria-label="Watchlist bearbeiten">✎</button>
 </header>
+<div class="idx" id="idx"></div>
 <div class="tabs" id="tabs"><button data-v="main">Alle<small></small></button><button data-v="more">Rohstoffe &amp; Co.<small></small></button><button data-v="mine">★ Meine<small></small></button></div>
 <div class="chips">
   <div class="seg" data-k="src"><button data-v="auto">Auto</button><button data-v="tg">Tradegate</button><button data-v="us">US</button><button data-v="ext">US+</button></div>
@@ -151,8 +189,14 @@ textarea{width:100%;height:100px;background:var(--bg);border:1px solid var(--lin
 
 <div class="sheet" id="detail">
   <div class="grab"></div>
-  <div class="hd"><h2 id="dTitle"></h2><button class="btn sm" data-close>Schließen</button></div>
+  <div class="hd"><h2 id="dTitle"></h2><button class="star" id="dStar" aria-label="Zu Meine hinzufügen"></button><button class="btn sm" data-close>Schließen</button></div>
   <div class="body" id="dBody"></div>
+</div>
+
+<div class="sheet" id="moverSheet">
+  <div class="grab"></div>
+  <div class="hd"><h2 id="mvTitle">Gewinner &amp; Verlierer</h2><button class="btn sm" data-close>Schließen</button></div>
+  <div class="body" id="mvBody"></div>
 </div>
 
 <div class="sheet" id="editor">
@@ -160,7 +204,7 @@ textarea{width:100%;height:100px;background:var(--bg);border:1px solid var(--lin
   <div class="hd"><h2>Watchlist</h2><button class="btn sm primary" data-close>Fertig</button></div>
   <div class="body">
     <div class="row"><input class="f" id="newT" placeholder="Ticker, z. B. NVDA, AAPL, JPM" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn primary" id="addBtn">＋</button></div>
-    <p class="hint">Mehrere Ticker mit Komma oder Leerzeichen trennen. Rohstoffe: GOLD, SILBER, PLATIN, KUPFER, WTI, BRENT, ERDGAS, BTC. Bekannte US-Werte werden automatisch einem GICS-Sektor und einer Branche zugeordnet; die Zuordnung kannst du jederzeit ändern.</p>
+    <p class="hint">Mehrere Ticker mit Komma oder Leerzeichen trennen. Mit ★ legst du fest, was in „Meine“ erscheint; ✕ löscht eine Aktie ganz. Rohstoffe: GOLD, SILBER, PLATIN, KUPFER, WTI, BRENT, ERDGAS, BTC. Bekannte US-Werte werden automatisch einem GICS-Sektor und einer Branche zugeordnet; die Zuordnung kannst du jederzeit ändern.</p>
     <h4>Index ergänzen</h4>
     <p class="hint">Fügt alle Werte des Nasdaq 100 hinzu (Stand 02.11.2026). Deine eigenen Werte bleiben und sind mit ★ markiert; oben wechselst du zwischen „Alle“, „Rohstoffe & Co.“ (Konsum, Energie, Finanzen, Rohstoffe & Bitcoin) und „★ Meine“.</p>
     <div class="row"><button class="btn" id="ndxAdd">＋ Nasdaq 100</button><button class="btn danger" id="ndxDel">Indexwerte entfernen</button></div>
@@ -371,6 +415,7 @@ function tile(r){
   const fs=Math.min(21,(r.w-6)/(s.t.length*.68+.3),r.h/3.3);
   if(fs>=8&&r.h>=13){
     let h=`<div class="t" style="font-size:${fs}px">${esc(s.t)}</div>`;
+    const es=earnShort(s);if(es){h+=(r.w>46&&r.h>fs*3)?`<span class="er">Q ${es}</span>`:`<span class="erd"></span>`}
     if(!s.idx&&settings.scope!=="mine"&&stocks.some(o=>o.idx)&&r.w>s.t.length*fs*.68+20&&r.h>fs*1.6)h+=`<span class="own"></span>`;
     if(r.h>fs*2.2&&r.w>34)h+=`<div class="p" style="font-size:${Math.max(9,Math.min(16,fs*.74))}px">${fmtPct(s.dp,r.w<62?1:2)}</div>`;
     if(r.h>fs*3.4&&r.w>80&&s.n)h+=`<div class="n">${esc(s.n)}</div>`;
@@ -436,6 +481,84 @@ function status(){
   const na=stocks.filter(s=>s.asset).length;$("sub").textContent=`${stocks.length-na} Aktien${na?` · ${na} Rohstoffe`:""} · ${secs} Sektoren`;
 }
 
+/* ===== Indexleiste (über Worker/Yahoo) ===== */
+const INDICES=[{n:"Nasdaq 100",s:"^NDX",f:"NQ=F"},{n:"S&P 500",s:"^GSPC",f:"ES=F"},{n:"DAX",s:"^GDAXI",f:"FDAX=F"},{n:"EUR/USD",s:"EURUSD=X",d:4},{n:"VIX",s:"^VIX"}];
+let idxData=store.get("idx",{});
+function renderIdx(){
+  const el=$("idx");if(!workerUrl){el.innerHTML="";return}
+  el.innerHTML=INDICES.map(x=>{const d=idxData[x.s];if(!d)return `<div class="ix" style="--c:var(--line)"><div class="n">${x.n}</div><div class="r"><span class="v">–</span></div></div>`;
+    const inv=x.s==="^VIX"; // steigender VIX = Nervosität → rot
+    return `<div class="ix" style="--c:${color(inv?-d.dp:d.dp)}"><div class="n">${x.n}${d.fut?"<i>Future</i>":""}</div><div class="r"><span class="v">${(+d.price).toLocaleString("de-DE",{minimumFractionDigits:x.d||2,maximumFractionDigits:x.d||2})}</span><span class="p" style="color:${inv?pcCol(-d.dp):pcCol(d.dp)}">${fmtPct(d.dp)}</span></div></div>`}).join("");
+}
+async function fetchIndices(){
+  if(!workerUrl)return;
+  const syms=INDICES.flatMap(x=>x.f?[x.s,x.f]:[x.s]);
+  try{const j=await(await fetch(`${workerUrl.replace(/\/+$/,"")}/?yh=${syms.map(encodeURIComponent).join(",")}`)).json();
+    for(const x of INDICES){const m=j.yh?.[x.s],f=x.f?j.yh?.[x.f]:null;
+      let d=m&&!m.err?m:null,fut=false;
+      if(f&&!f.err&&f.price&&(!d||d.state!=="REGULAR")){d=f;fut=true}
+      if(d&&d.price&&d.prev)idxData[x.s]={price:d.price,dp:Math.round((d.price/d.prev-1)*10000)/100,fut,time:d.time}}
+    store.set("idx",idxData);renderIdx();
+  }catch(e){}
+}
+
+/* ===== Quartalszahlen (Finnhub, 1 Abruf pro Tag) ===== */
+const ymd=d=>d.toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"});
+const addD=n=>{const d=new Date();d.setDate(d.getDate()+n);return d};
+let earn=store.get("earn",{d:"",m:{}});
+async function fetchEarnings(force){
+  if(!apiKey)return;const today=ymd(new Date());if(earn.d===today&&!force)return;
+  try{const j=await api(`calendar/earnings?from=${ymd(addD(-2))}&to=${ymd(addD(21))}`);
+    const want=new Set([...stocks.map(s=>s.t),...Object.keys(KNOWN)]),m={};
+    for(const e of (j&&j.earningsCalendar)||[]){if(!want.has(e.symbol))continue;const o=m[e.symbol];
+      // nächster Termin ab gestern, sonst der jüngste
+      if(!o||(e.date>=ymd(addD(-1))&&(o.date<ymd(addD(-1))||e.date<o.date)))m[e.symbol]={date:e.date,hour:e.hour,eps:e.epsEstimate,epsA:e.epsActual,rev:e.revenueEstimate,q:e.quarter,y:e.year}}
+    earn={d:today,m};store.set("earn",earn);render();
+  }catch(e){}
+}
+function earnDays(s){const e=earn.m[s.t];if(!e)return null;return Math.round((Date.parse(e.date+"T12:00:00")-Date.parse(ymd(new Date())+"T12:00:00"))/864e5)}
+const WD=["So","Mo","Di","Mi","Do","Fr","Sa"];
+function earnShort(s){const d=earnDays(s);if(d==null||d<-1||d>7)return "";return d===-1?"gestern":d===0?"heute":d===1?"morgen":WD[new Date(earn.m[s.t].date+"T12:00:00").getDay()]}
+const HOUR={bmo:"vor US-Eröffnung",amc:"nach US-Schluss",dmh:"während des Handels"};
+function earnText(s){const e=earn.m[s.t];if(!e)return "";const d=earnDays(s);
+  const dt=new Date(e.date+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"});
+  const rel=d===0?" (heute)":d===1?" (morgen)":d===-1?" (gestern)":d<-1?"":` (in ${d} Tagen)`;
+  let t=`<b>Quartalszahlen${e.q?` Q${e.q}/${e.y}`:""}:</b> ${dt}${rel}${HOUR[e.hour]?" · "+HOUR[e.hour]:""}`;
+  if(e.epsA!=null&&e.eps!=null)t+=`<br>Gewinn je Aktie: ${fmtNum(e.epsA)} $ (erwartet ${fmtNum(e.eps)} $) ${e.epsA>=e.eps?'<span style="color:var(--up)">✓ übertroffen</span>':'<span style="color:var(--down)">✗ verfehlt</span>'}`;
+  else if(e.eps!=null)t+=`<br>Erwarteter Gewinn je Aktie: ${fmtNum(e.eps)} $`;
+  return `<div class="erbox">${t}</div>`}
+
+/* ===== Nachrichten (Finnhub, beim Öffnen der Detailansicht) ===== */
+const newsCache=new Map();
+function ago(sec){const m=Math.round((Date.now()/1000-sec)/60);if(m<60)return `vor ${Math.max(1,m)} Min.`;const h=Math.round(m/60);if(h<24)return `vor ${h} Std.`;return new Date(sec*1000).toLocaleDateString("de-DE",{day:"numeric",month:"short"})}
+async function loadNews(s){
+  const box=$("dNews");if(!box)return;
+  if(!apiKey){box.innerHTML='<p class="hint">Für Nachrichten wird der Finnhub-Key benötigt.</p>';return}
+  const c=newsCache.get(s.t);let list=c&&Date.now()-c.at<30*60e3?c.list:null;
+  if(!list){box.innerHTML='<p class="hint">Lade Nachrichten …</p>';
+    try{list=await api(`company-news?symbol=${encodeURIComponent(s.t)}&from=${ymd(addD(-5))}&to=${ymd(new Date())}`,0,true);if(!Array.isArray(list))list=[];newsCache.set(s.t,{at:Date.now(),list})}
+    catch(e){box.innerHTML='<p class="hint">Nachrichten konnten nicht geladen werden.</p>';return}}
+  if(selected!==s)return;
+  const top=list.filter(n=>n.headline&&n.url).sort((a,b)=>b.datetime-a.datetime).slice(0,4);
+  box.innerHTML=top.length?top.map(n=>`<a href="${esc(n.url)}" target="_blank" rel="noopener"><div class="h">${esc(n.headline)}</div><div class="m">${esc(n.source||"")} · ${ago(n.datetime)}</div></a>`).join(""):'<p class="hint">Keine aktuellen Nachrichten gefunden.</p>';
+}
+
+/* ===== Gewinner & Verlierer ===== */
+function openMovers(){
+  const pool=visible().filter(s=>s.t&&s.dp!=null);
+  const where=path.length?(path.length===2?path[1]:SECTORS[path[0]].n):{main:"Alle",more:"Rohstoffe & Co.",mine:"Meine"}[settings.scope];
+  $("mvTitle").textContent=`Gewinner & Verlierer · ${where}`;
+  const row=s=>`<div class="mv" data-t="${esc(s.t)}"><span class="sw" style="background:${color(s.dp)}"></span><b>${esc(s.t)}</b><span class="nm">${esc(s.n||"")}</span><span class="pc" style="color:${pcCol(s.dp)}">${fmtPct(s.dp)}</span></div>`;
+  const sorted=[...pool].sort((a,b)=>b.dp-a.dp),n=Math.min(8,Math.floor(sorted.length/2));
+  const up=sorted.slice(0,n),dn=sorted.slice(-n).reverse();
+  const er=scopeOf(settings.scope).filter(s=>{const d=earnDays(s);return d!=null&&d>=-1&&d<=7}).sort((a,b)=>earn.m[a.t].date.localeCompare(earn.m[b.t].date));
+  let h=`<h4>▲ Gewinner</h4>${up.map(row).join("")||'<p class="hint">Keine Daten.</p>'}<h4>▼ Verlierer</h4>${dn.map(row).join("")||'<p class="hint">Keine Daten.</p>'}`;
+  h+=`<h4>Quartalszahlen (gestern bis 7 Tage)</h4>`+(er.length?er.map(s=>`<div class="mv" data-t="${esc(s.t)}"><span class="sw" style="background:${color(s.dp)}"></span><b>${esc(s.t)}</b><span class="nm">${esc(s.n||"")}</span><span class="when">${earnShort(s)}${earn.m[s.t].hour==="bmo"?" · vorb.":earn.m[s.t].hour==="amc"?" · nachb.":""}</span></div>`).join(""):`<p class="hint">${apiKey?"Keine Termine in dieser Ansicht.":"Für Termine wird der Finnhub-Key benötigt."}</p>`);
+  $("mvBody").innerHTML=h;
+  $("mvBody").querySelectorAll(".mv").forEach(r=>r.onclick=()=>{const s=stocks.find(o=>o.t===r.dataset.t);$("moverSheet").classList.remove("open");if(s)openDetail(s)});
+  openSheet("moverSheet");
+}
+
 /* ===== Sheets ===== */
 function openSheet(id){$("scrim").classList.add("open");$(id).classList.add("open")}
 function closeSheets(){$("scrim").classList.remove("open");document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("open"));if(selected){selected=null;render()}}
@@ -460,6 +583,8 @@ function bindClass(secSel,indSel,s,after){
 function openDetail(s){
   selected=s;render();
   $("dTitle").innerHTML=`${esc(s.t)} <span style="color:var(--muted);font-weight:400;font-size:14px">${esc(s.n||"")}</span>`;
+  const st=$("dStar");const syncStar=()=>{st.classList.toggle("on",!s.idx);st.innerHTML=`<b>${s.idx?"☆":"★"}</b>${s.idx?"Zu Meine":"In Meine"}`};syncStar();
+  st.onclick=()=>{toggleMine(s);syncStar();if(settings.scope==="mine"&&s.idx)setTimeout(closeSheets,250)};
   const peers=stocks.filter(o=>secOf(o)===secOf(s));
   let h=`<div class="big"><span class="pc" style="color:${pcCol(s.dp)}">${fmtPct(s.dp)}</span>${s.c!=null?`<span class="px">${fmtPx(s)}</span>`:""}</div>${s.src?`<p class="hint" style="margin-top:-6px">Quelle: ${esc(s.src)}${s.qt?" · "+fmtT(s.qt):""}${s.src.startsWith("US nach")||s.src.startsWith("US vor")?" · Veränderung ggü. letztem US-Schluss":""}${s.src==="Tradegate"?" · ggü. Tradegate-Schluss Vortag":""}</p>`:""}`;
   if(s.h>s.l){const p=v=>Math.max(0,Math.min(100,(v-s.l)/(s.h-s.l)*100));
@@ -475,7 +600,9 @@ function openDetail(s){
      <h4>Werte</h4><div class="g2"><div><span class="lab">Δ % heute</span><input class="f" id="dDp" type="number" step="0.1" inputmode="decimal" value="${s.dp??""}"></div>
       <div><span class="lab">${s.asset?"Kachelgröße (leer = auto)":"Marktkap. (Mrd.)"}</span><input class="f" id="dCap" type="number" inputmode="decimal" value="${s.cap??""}"></div></div>
      <div class="row" style="margin-top:12px"><button class="btn" id="dZoom">Sektor anzeigen</button><button class="btn danger" id="dDel" style="margin-left:auto">Entfernen</button></div>`;
+  if(!s.asset){h=h.replace('<h4>Zuordnung</h4>',`${earnText(s)}<h4>Nachrichten</h4><div class="news" id="dNews"></div><h4>Zuordnung</h4>`)}
   $("dBody").innerHTML=h;
+  if(!s.asset&&!s.nous)loadNews(s);else if($("dNews"))$("dNews").innerHTML='<p class="hint">Für diesen Wert gibt es bei Finnhub keine Nachrichten.</p>';
   bindClass($("dSec"),$("dInd"),s);
   const upd=(k,el)=>el.oninput=()=>{s[k]=el.value===""?null:parseFloat(el.value.replace(",","."));save();render()};
   upd("dp",$("dDp"));upd("cap",$("dCap"));
@@ -486,6 +613,7 @@ function openDetail(s){
 }
 
 /* ===== Watchlist-Editor (nach Sektor gruppiert) ===== */
+function toggleMine(s){s.idx=!s.idx;save();render();flash(s.idx?`${s.t} aus „Meine“ entfernt – bleibt in der Heatmap`:`${s.t} zu „Meine“ hinzugefügt`,2500)}
 function openEditor(){renderList();openSheet("editor")}
 function renderList(){
   const L=$("list");L.innerHTML="";
@@ -497,7 +625,7 @@ function renderList(){
     const sk=secOf(s);
     if(sk!==last){last=sk;const n=stocks.filter(o=>secOf(o)===sk).length;const h=document.createElement("div");h.className="sgh";h.innerHTML=`<span>${esc(SECTORS[sk].n)}</span><span>${n}</span>`;L.appendChild(h)}
     const c=document.createElement("div");c.className="card";
-    c.innerHTML=`<div class="top"><span class="sw" style="background:${color(s.dp)}"></span><b>${esc(s.t)}${s.idx?"":' <span style="color:#ffd166">★</span>'}</b><span class="nm">${esc(s.n||"")}${s.idx?' · <span style="color:var(--muted)">NDX</span>':""}${s.manual?' · <span style="color:#ffcf66">manuell</span>':""}</span><button class="x" aria-label="Entfernen">✕</button></div>
+    c.innerHTML=`<div class="top"><span class="sw" style="background:${color(s.dp)}"></span><button class="st${s.idx?"":" on"}" aria-label="Meine umschalten">${s.idx?"☆":"★"}</button><b>${esc(s.t)}</b><span class="nm">${esc(s.n||"")}${s.idx?' · <span style="color:var(--muted)">NDX</span>':""}${s.manual?' · <span style="color:#ffcf66">manuell</span>':""}</span><button class="x" aria-label="Entfernen">✕</button></div>
       <div class="g2"><div><span class="lab">Sektor</span><select class="f" data-r="sec">${secOptions(sk)}</select></div>
       <div><span class="lab">Branche</span><select class="f" data-r="ind">${indOptions(sk,s.ind)}</select></div>
       <div><span class="lab">${s.asset?"Kachelgröße (leer = auto)":"Marktkap. (Mrd.)"}</span><input class="f" data-k="cap" type="number" inputmode="decimal" value="${s.cap??""}"></div>
@@ -511,6 +639,7 @@ function renderList(){
       if(k==="cap"||k==="dp")v=v===""?null:parseFloat(v.replace(",","."));
       if(k==="isin"){v=v.toUpperCase().trim();s.isinBad=false}
       s[k]=v;save();render();c.querySelector(".sw").style.background=color(s.dp);if(k==="n")c.querySelector(".nm").textContent=v});
+    c.querySelector(".st").onclick=e=>{toggleMine(s);const b=e.currentTarget;b.classList.toggle("on",!s.idx);b.textContent=s.idx?"☆":"★"};
     c.querySelector(".x").onclick=()=>{stocks.splice(stocks.indexOf(s),1);save();renderList();render()};
     L.appendChild(c);
   });
@@ -529,12 +658,15 @@ function addStock(){
 /* ===== Live-Daten mit Rate-Limit ===== */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const calls=[];
-async function api(p,tries=0){
-  let now=Date.now();while(calls.length&&now-calls[0]>60000)calls.shift();
-  if(calls.length>=55){const wait=60000-(now-calls[0])+300;flash(`Abruf-Limit – warte ${Math.ceil(wait/1000)} s …`,wait);await sleep(wait)}
+async function api(p,tries=0,prio=false){
+  // Hintergrund-Abrufe nutzen max. 50/Min., Nachrichten (prio) dürfen die Reserve bis 58 nutzen
+  const lim=prio?58:50;
+  for(;;){const now=Date.now();while(calls.length&&now-calls[0]>60000)calls.shift();
+    if(calls.length<lim)break;
+    const wait=60000-(now-calls[calls.length-lim])+300;if(!prio)flash(`Abruf-Limit – warte ${Math.ceil(wait/1000)} s …`,wait);await sleep(wait)}
   calls.push(Date.now());
   const r=await fetch(`https://finnhub.io/api/v1/${p}&token=${encodeURIComponent(apiKey)}`);
-  if(r.status===429&&tries<3){await sleep(5000);return api(p,tries+1)}
+  if(r.status===429&&tries<3){await sleep(5000);return api(p,tries+1,prio)}
   if(r.status===401||r.status===403)throw new Error("auth");
   return r.json();
 }
@@ -582,6 +714,7 @@ async function fetchWorker(tgS,yhS,prog){
     applyTg(x.s,x.d);ok++}
   return {ok,fail,netErr}}
 async function fetchLive(list=stocks){
+  if(list===stocks){fetchIndices();fetchEarnings()}
   list=list.filter(s=>!s.manual);
   if(!apiKey&&!workerUrl){openEditor();setTimeout(()=>$("apiKey").focus(),300);flash("Für Live-Kurse zuerst Finnhub-Key oder Worker eintragen.");return}
   if(!list.length)return;if(busy){pendingFetch=true;return}busy=true;pendingFetch=false;$("refresh").classList.add("spin");
@@ -648,6 +781,7 @@ document.querySelectorAll(".seg").forEach(seg=>{const k=seg.dataset.k;
   const sync=()=>seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===String(settings[k])));
   seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{settings[k]=b.dataset.v;store.set("settings",settings);sync();render();if(k==="src"&&(apiKey||workerUrl))fetchLive()});sync()});
 $("edit").onclick=openEditor;
+$("movers").onclick=openMovers;
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{settings.scope=b.dataset.v;store.set("settings",settings);path=[];zoomTo([])});
 $("q").oninput=renderList;
 $("boost").checked=settings.boost==="1";$("boost").onchange=()=>{settings.boost=$("boost").checked?"1":"0";store.set("settings",settings);render()};
@@ -657,7 +791,7 @@ $("ndxAdd").onclick=()=>{const added=[];for(const t of NDX){if(stocks.some(s=>s.
   if(apiKey){flash(`${added.length} Werte hinzugefügt – lade Daten (ca. ${Math.ceil(added.length*2/55)} Min.) …`);fetchLive(added)}
   else flash(`${added.length} Werte hinzugefügt. Für Größe und Kurse Live-Daten laden.`)};
 let ndxArmed=false;$("ndxDel").onclick=()=>{if(!ndxArmed){ndxArmed=true;$("ndxDel").textContent="Sicher? Nochmal tippen";setTimeout(()=>{ndxArmed=false;$("ndxDel").textContent="Indexwerte entfernen"},3000);return}
-  stocks=stocks.filter(s=>!s.idx);
+  stocks=stocks.filter(s=>!(s.idx&&NDX.includes(s.t)));
   path=[];save();renderList();render();ndxArmed=false;$("ndxDel").textContent="Indexwerte entfernen"};
 $("refresh").onclick=()=>fetchLive();
 $("addBtn").onclick=addStock;$("newT").onkeydown=e=>{if(e.key==="Enter")addStock()};
@@ -673,7 +807,7 @@ let armed=false;$("resetBtn").onclick=()=>{if(!armed){armed=true;$("resetBtn").t
   stocks=DEMO.map(o=>({...o}));lastUpdate=null;store.set("updated",null);path=[];save();renderList();render();armed=false;$("resetBtn").textContent="Beispiel laden"};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&+settings.auto&&(apiKey||workerUrl))fetchLive()});
 let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(render,60)}).observe($("map"));
-render();setAuto();
+render();renderIdx();setAuto();if(workerUrl)fetchIndices();fetchEarnings();
 </script>
 </body>
 </html>
