@@ -220,6 +220,10 @@ textarea{width:100%;height:100px;background:var(--bg);border:1px solid var(--lin
     <span class="lab">Worker-Adresse</span>
     <div class="row"><input class="f" id="workerUrl" placeholder="https://heatmap-proxy.….workers.dev" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="url"><button class="btn" id="saveWorker">Testen</button></div>
     <p class="hint" id="workerInfo"></p>
+    <h4>Sync zwischen Geräten</h4>
+    <p class="hint">Gleicht Watchlist, Sterne, Zuordnungen und Ansicht über deinen Worker ab. Richte es zuerst auf dem Gerät mit deiner aktuellen Liste ein, danach auf den anderen: Dort wird die gespeicherte Liste übernommen. Finnhub-Key und Worker-Adresse trägst du auf jedem Gerät selbst ein.</p>
+    <div class="row"><input class="f" id="syncKey" placeholder="Sync-Schlüssel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="btn" id="syncBtn">Verbinden</button></div>
+    <p class="hint" id="syncInfo"></p>
     <h4>Live-Daten (Finnhub)</h4>
     <p class="hint">Mit deinem Finnhub-Schlüssel werden Kurs, Tagesveränderung, Tagesspanne und Marktkapitalisierung automatisch geladen. Der Gratis-Zugang erlaubt etwa 60 Abrufe pro Minute – bei großen Watchlists lädt die App deshalb in Etappen.</p>
     <div class="row"><input class="f" id="apiKey" placeholder="Finnhub API-Key" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn" id="saveKey">Speichern</button></div>
@@ -481,6 +485,50 @@ function status(){
   const na=stocks.filter(s=>s.asset).length;$("sub").textContent=`${stocks.length-na} Aktien${na?` · ${na} Rohstoffe`:""} · ${secs} Sektoren`;
 }
 
+/* ===== Sync zwischen Geräten (Worker-KV) ===== */
+var syncKey=store.get("sync",""),syncAt=store.get("syncAt",0),lastSig=store.get("syncSig",""),pushT=null,syncBusy=false;
+const SYNC_FIELDS=["t","n","sec","ind","cap","idx","isin","manual","nous","asset"];
+const SYNC_SET=["size","group","scale","scope","src","boost","auto"];
+function syncData(){return {stocks:stocks.map(s=>{const o={};SYNC_FIELDS.forEach(k=>{if(s[k]!==undefined&&s[k]!==null&&s[k]!==""&&s[k]!==false)o[k]=s[k]});if(s.asset&&ASSETS[s.t])o.yh=ASSETS[s.t][3];return o}),
+  settings:Object.fromEntries(SYNC_SET.map(k=>[k,settings[k]]))}}
+const sigOf=d=>JSON.stringify(d);
+function syncReady(){return !!(workerUrl&&syncKey)}
+async function syncReq(method,body){
+  const r=await fetch(`${workerUrl.replace(/\/+$/,"")}/sync`,{method,headers:{"X-Sync-Key":syncKey,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.error)||("HTTP "+r.status));return j}
+function setSyncInfo(t,warn){const el=$("syncInfo");if(el)el.innerHTML=warn?`<span style="color:#ffcf66">${t}</span>`:t}
+function schedulePush(){if(!syncReady()||syncBusy)return;clearTimeout(pushT);pushT=setTimeout(pushSync,1500)}
+async function pushSync(force){
+  if(!syncReady())return;const d=syncData(),sig=sigOf(d);if(sig===lastSig&&!force)return;
+  try{const up=Date.now();await syncReq("PUT",{v:1,updated:up,...d});lastSig=sig;syncAt=up;store.set("syncSig",sig);store.set("syncAt",up);setSyncInfo(`✓ Synchronisiert ${fmtT(up)}`)}
+  catch(e){setSyncInfo("Sync fehlgeschlagen: "+esc(e.message),true)}}
+async function pullSync(first){
+  if(!syncReady()||syncBusy)return;syncBusy=true;
+  try{const r=await syncReq("GET");
+    if(!r||!Array.isArray(r.stocks)){syncBusy=false;await pushSync(true);setSyncInfo(`✓ Verbunden – deine Liste wurde gespeichert (${fmtT(Date.now())})`);return}
+    const d={stocks:r.stocks.map(o=>{const c={...o};delete c.yh;return c}),settings:r.settings||{}};
+    const remoteSig=sigOf({stocks:d.stocks.map(o=>{const c={};SYNC_FIELDS.forEach(k=>{if(o[k]!==undefined)c[k]=o[k]});if(o.asset&&ASSETS[o.t])c.yh=ASSETS[o.t][3];return c}),settings:Object.fromEntries(SYNC_SET.map(k=>[k,(r.settings||{})[k]]))});
+    if(first||r.updated>syncAt){
+      const old=new Map(stocks.map(s=>[s.t,s]));
+      stocks=d.stocks.filter(o=>o&&o.t).map(o=>{const p=old.get(o.t)||{};const keep={};["c","o","h","l","pc","dp","dayDp","cur","src","qt","usd","capFetched","symOk","isinBad"].forEach(k=>{if(p[k]!==undefined)keep[k]=p[k]});
+        const n={...keep,...o};SYNC_FIELDS.forEach(k=>{if(o[k]===undefined)n[k]=k==="idx"||k==="manual"||k==="nous"||k==="asset"?false:k==="cap"?(keep.cap??p.cap??null):(k==="isin"||k==="ind"||k==="n")?"":n[k]});if(o.cap==null&&p.cap!=null)n.cap=p.cap;if(n.dp==null)n.dp=0;return n});
+      SYNC_SET.forEach(k=>{if(r.settings&&r.settings[k]!==undefined)settings[k]=r.settings[k]});store.set("settings",settings);
+      store.set("stocks",stocks);syncAt=r.updated||Date.now();store.set("syncAt",syncAt);lastSig=sigOf(syncData());store.set("syncSig",lastSig);
+      document.querySelectorAll(".seg").forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===String(settings[k])))});
+      path=[];render();if($("editor").classList.contains("open"))renderList();
+      setSyncInfo(`✓ Liste vom ${new Date(syncAt).toLocaleString("de-DE",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})} übernommen`);
+      if(!first)flash("Watchlist von anderem Gerät übernommen",3000);
+    }else setSyncInfo(`✓ Aktuell (Stand ${fmtT(syncAt)})`);
+  }catch(e){setSyncInfo("Sync fehlgeschlagen: "+esc(e.message),true)}
+  syncBusy=false;
+}
+async function connectSync(){
+  syncKey=$("syncKey").value.trim();store.set("sync",syncKey);
+  if(!syncKey){setSyncInfo("Sync ist aus.");return}
+  if(!workerUrl){setSyncInfo("Bitte zuerst oben die Worker-Adresse eintragen.",true);return}
+  setSyncInfo("Verbinde …");syncAt=0;lastSig="";await pullSync(true);
+}
+
 /* ===== Indexleiste (über Worker/Yahoo) ===== */
 const INDICES=[{n:"Nasdaq 100",s:"^NDX",f:"NQ=F"},{n:"S&P 500",s:"^GSPC",f:"ES=F"},{n:"DAX",s:"^GDAXI",f:"FDAX=F"},{n:"EUR/USD",s:"EURUSD=X",d:4},{n:"VIX",s:"^VIX"}];
 let idxData=store.get("idx",{});
@@ -645,7 +693,7 @@ function renderList(){
   });
   $("io").value=JSON.stringify(stocks.map(({t,n,sec,ind,cap,dp,manual,asset,idx,isin})=>({t,n,sec,ind,cap,dp,manual,asset,idx,isin})));
 }
-function save(){store.set("stocks",stocks)}
+function save(){store.set("stocks",stocks);schedulePush()}
 function addStock(){
   const ts=$("newT").value.toUpperCase().split(/[\s,;]+/).map(t=>t.trim()).filter(Boolean);$("newT").value="";
   const added=[];
@@ -779,10 +827,11 @@ let autoT;function setAuto(){clearInterval(autoT);if(+settings.auto&&(apiKey||wo
 /* ===== Bindings ===== */
 document.querySelectorAll(".seg").forEach(seg=>{const k=seg.dataset.k;
   const sync=()=>seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===String(settings[k])));
-  seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{settings[k]=b.dataset.v;store.set("settings",settings);sync();render();if(k==="src"&&(apiKey||workerUrl))fetchLive()});sync()});
+  seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{settings[k]=b.dataset.v;store.set("settings",settings);sync();render();schedulePush();if(k==="src"&&(apiKey||workerUrl))fetchLive()});sync()});
 $("edit").onclick=openEditor;
 $("movers").onclick=openMovers;
-document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{settings.scope=b.dataset.v;store.set("settings",settings);path=[];zoomTo([])});
+$("syncKey").value=syncKey;$("syncBtn").onclick=connectSync;
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{settings.scope=b.dataset.v;store.set("settings",settings);path=[];zoomTo([]);schedulePush()});
 $("q").oninput=renderList;
 $("boost").checked=settings.boost==="1";$("boost").onchange=()=>{settings.boost=$("boost").checked?"1":"0";store.set("settings",settings);render()};
 $("ndxAdd").onclick=()=>{const added=[];for(const t of NDX){if(stocks.some(s=>s.t===t))continue;const c=classify(t)||{n:"",sec:"OTH",ind:""};const s={t,...c,cap:null,dp:0,idx:true};stocks.push(s);added.push(s)}
@@ -805,9 +854,9 @@ $("importBtn").onclick=()=>{try{const d=JSON.parse($("io").value);if(!Array.isAr
   save();renderList();render()}catch(e){$("importBtn").textContent="Ungültig";setTimeout(()=>$("importBtn").textContent="Importieren",2000)}};
 let armed=false;$("resetBtn").onclick=()=>{if(!armed){armed=true;$("resetBtn").textContent="Ersetzt deine Liste – nochmal tippen";setTimeout(()=>{armed=false;$("resetBtn").textContent="Beispiel laden"},3000);return}
   stocks=DEMO.map(o=>({...o}));lastUpdate=null;store.set("updated",null);path=[];save();renderList();render();armed=false;$("resetBtn").textContent="Beispiel laden"};
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&+settings.auto&&(apiKey||workerUrl))fetchLive()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pullSync();if(!document.hidden&&+settings.auto&&(apiKey||workerUrl))fetchLive()});
 let rT;new ResizeObserver(()=>{clearTimeout(rT);rT=setTimeout(render,60)}).observe($("map"));
-render();renderIdx();setAuto();if(workerUrl)fetchIndices();fetchEarnings();
+render();renderIdx();setAuto();if(workerUrl)fetchIndices();fetchEarnings();pullSync();
 </script>
 </body>
 </html>
