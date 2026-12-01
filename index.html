@@ -55,6 +55,15 @@ h1 small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-
 .news .m{font-size:11.5px;color:var(--muted);margin-top:3px}
 .erbox{background:rgba(179,146,240,.1);border:1px solid rgba(179,146,240,.35);border-radius:10px;padding:9px 11px;margin:12px 0 4px;font-size:13px;line-height:1.45}
 .erbox b{color:#d6c4ff}
+/* Einklappbare Werteliste */
+.fold{margin:18px 0 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px}
+.fold summary{list-style:none;display:flex;align-items:center;gap:8px;padding:12px 2px;cursor:pointer;font-weight:600;font-size:14px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary .cnt{margin-left:auto;color:var(--muted);font-weight:500;font-size:12.5px;font-variant-numeric:tabular-nums}
+.fold summary .chev{transition:transform .2s;color:var(--muted);font-size:18px;line-height:1}
+.fold[open] summary .chev{transform:rotate(90deg)}
+.fold[open]{padding-bottom:10px}
+.fold .card{background:var(--panel)}
 /* Stern-Schalter */
 .star{flex:none;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
 .star b{font-size:16px;line-height:1}
@@ -204,16 +213,19 @@ textarea{width:100%;height:100px;background:var(--bg);border:1px solid var(--lin
   <div class="hd"><h2>Watchlist</h2><button class="btn sm primary" data-close>Fertig</button></div>
   <div class="body">
     <div class="row"><input class="f" id="newT" placeholder="Ticker, z. B. NVDA, AAPL, JPM" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="btn primary" id="addBtn">＋</button></div>
-    <p class="hint">Mehrere Ticker mit Komma oder Leerzeichen trennen. Mit ★ legst du fest, was in „Meine“ erscheint; ✕ löscht eine Aktie ganz. Rohstoffe: GOLD, SILBER, PLATIN, KUPFER, WTI, BRENT, ERDGAS, BTC. Bekannte US-Werte werden automatisch einem GICS-Sektor und einer Branche zugeordnet; die Zuordnung kannst du jederzeit ändern.</p>
+    <p class="hint">Mehrere Ticker mit Komma oder Leerzeichen trennen. Unter „Alle Werte bearbeiten“ legst du mit ★ fest, was in „Meine“ erscheint; ✕ löscht eine Aktie ganz. Rohstoffe: GOLD, SILBER, PLATIN, KUPFER, WTI, BRENT, ERDGAS, BTC. Bekannte US-Werte werden automatisch einem GICS-Sektor und einer Branche zugeordnet; die Zuordnung kannst du jederzeit ändern.</p>
     <h4>Index ergänzen</h4>
     <p class="hint">Fügt alle Werte des Nasdaq 100 hinzu (Stand 02.11.2026). Deine eigenen Werte bleiben und sind mit ★ markiert; oben wechselst du zwischen „Alle“, „Rohstoffe & Co.“ (Konsum, Energie, Finanzen, Rohstoffe & Bitcoin) und „★ Meine“.</p>
     <div class="row"><button class="btn" id="ndxAdd">＋ Nasdaq 100</button><button class="btn danger" id="ndxDel">Indexwerte entfernen</button></div>
     <h4>Ansicht</h4>
     <label style="display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" id="boost" style="width:20px;height:20px"> Kleine Sektoren & Branchen vergrößern</label>
     <p class="hint">Jeder Sektor bekommt mindestens 4,5 % der Fläche, jede Branche 8 % ihres Sektors, damit man sie gut antippen kann. Innerhalb der Gruppen bleiben die Größen echt.</p>
-    <h4>Werte</h4>
-    <input class="f" id="q" placeholder="Suchen (Ticker oder Name)" autocomplete="off" autocorrect="off" spellcheck="false" style="margin-bottom:8px">
-    <div id="list"></div>
+    <details class="fold" id="listBox">
+      <summary><span>Alle Werte bearbeiten</span><span class="cnt" id="listCount"></span><span class="chev">›</span></summary>
+      <input class="f" id="q" placeholder="Suchen (Ticker oder Name)" autocomplete="off" autocorrect="off" spellcheck="false" style="margin:10px 0 8px">
+      <div id="list"></div>
+      <button class="btn sm" id="foldUp" style="width:100%;margin-top:4px">▲ Liste einklappen</button>
+    </details>
 
     <h4>Datenquellen</h4>
     <p class="hint"><b>Auto</b> wählt nach Uhrzeit: bis US-Eröffnung <b>Tradegate</b> (EUR, Echtzeit), während der US-Börse <b>US</b> (Finnhub), danach <b>US+</b> (US-Nachbörse über Yahoo). Rohstoffe & Bitcoin kommen mit Worker immer als Future-/Spotkurs über Yahoo. Tradegate und US+ brauchen deinen Cloudflare Worker.</p>
@@ -665,6 +677,7 @@ function toggleMine(s){s.idx=!s.idx;save();render();flash(s.idx?`${s.t} aus „M
 function openEditor(){renderList();openSheet("editor")}
 function renderList(){
   const L=$("list");L.innerHTML="";
+  $("listCount").textContent=`${stocks.filter(s=>!s.idx).length} ★ · ${stocks.length} gesamt`;
   const order=Object.keys(SECTORS);
   const sorted=[...stocks].sort((a,b)=>order.indexOf(secOf(a))-order.indexOf(secOf(b))||(+b.cap||0)-(+a.cap||0));
   let last=null;
@@ -830,6 +843,9 @@ document.querySelectorAll(".seg").forEach(seg=>{const k=seg.dataset.k;
   seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{settings[k]=b.dataset.v;store.set("settings",settings);sync();render();schedulePush();if(k==="src"&&(apiKey||workerUrl))fetchLive()});sync()});
 $("edit").onclick=openEditor;
 $("movers").onclick=openMovers;
+$("listBox").open=store.get("listOpen",false);
+$("listBox").addEventListener("toggle",()=>store.set("listOpen",$("listBox").open));
+$("foldUp").onclick=()=>{$("listBox").open=false;$("listBox").scrollIntoView({block:"nearest",behavior:"smooth"})};
 $("syncKey").value=syncKey;$("syncBtn").onclick=connectSync;
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{settings.scope=b.dataset.v;store.set("settings",settings);path=[];zoomTo([]);schedulePush()});
 $("q").oninput=renderList;
